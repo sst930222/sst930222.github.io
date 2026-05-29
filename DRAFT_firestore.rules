@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definition
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper to extract incoming and existing mapping
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Validation Blueprints (Anti-Update-Gap / Strict Schema)
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.role is string && data.role.size() > 0 && data.role.size() <= 100
+        && data.notificationPreferences is map
+        && data.notificationPreferences.notifyCourses is bool
+        && data.notificationPreferences.notifyShifts is bool
+        && data.notificationPreferences.notifyTasks is bool
+        && data.readNotificationIds is list
+        && data.readNotificationIds.size() <= 200
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCourse(data) {
+      return data.id is string && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 150
+        && data.location is string && data.location.size() <= 150
+        && data.day is int && data.day >= 1 && data.day <= 7
+        && data.period is int && data.period >= 1 && data.period <= 4
+        && data.createdAt == request.time;
+    }
+
+    function isValidShift(data) {
+      return data.id is string && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.type is string && (data.type == 'single' || data.type == 'weekly' || data.type == 'monthly')
+        && data.start is string && data.start.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && data.end is string && data.end.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && data.remark is string && data.remark.size() <= 200
+        && data.hourlyRate is int && data.hourlyRate >= 0 && data.hourlyRate <= 5000
+        && data.createdAt == request.time
+        && (!data.keys().hasAll(['date']) || data.date is string)
+        && (!data.keys().hasAll(['day']) || (data.day is int && data.day >= 1 && data.day <= 7))
+        && (!data.keys().hasAll(['monthDay']) || (data.monthDay is int && data.monthDay >= 1 && data.monthDay <= 31));
+    }
+
+    function isValidTask(data) {
+      return data.id is string && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.dueDate is string && data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dueTime is string && data.dueTime.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && data.completed is bool
+        && data.createdAt == request.time;
+    }
+
+    // match blocks for each collection
+    match /users/{userId} {
+      allow get: if isVerified() && userId == request.auth.uid;
+      
+      allow create: if isVerified() && userId == request.auth.uid 
+        && incoming().keys().hasAll(['uid', 'name', 'role', 'notificationPreferences', 'readNotificationIds', 'updatedAt']) 
+        && incoming().keys().size() == 6
+        && isValidUserProfile(incoming());
+
+      allow update: if isVerified() && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'notificationPreferences', 'readNotificationIds', 'updatedAt']));
+    }
+
+    match /courses/{courseId} {
+      allow get: if isVerified() && existing().userId == request.auth.uid;
+      allow list: if isVerified() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerified() && isValidId(courseId) && courseId == incoming().id
+        && incoming().keys().hasAll(['id', 'userId', 'title', 'location', 'day', 'period', 'createdAt'])
+        && incoming().keys().size() == 7
+        && isValidCourse(incoming());
+
+      allow delete: if isVerified() && isValidId(courseId) && existing().userId == request.auth.uid;
+    }
+
+    match /shifts/{shiftId} {
+      allow get: if isVerified() && existing().userId == request.auth.uid;
+      allow list: if isVerified() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerified() && isValidId(shiftId) && shiftId == incoming().id
+        && incoming().keys().hasAll(['id', 'userId', 'type', 'start', 'end', 'remark', 'hourlyRate', 'createdAt'])
+        && isValidShift(incoming());
+
+      allow delete: if isVerified() && isValidId(shiftId) && existing().userId == request.auth.uid;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isVerified() && existing().userId == request.auth.uid;
+      allow list: if isVerified() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerified() && isValidId(taskId) && taskId == incoming().id
+        && incoming().keys().hasAll(['id', 'userId', 'title', 'dueDate', 'dueTime', 'completed', 'createdAt'])
+        && incoming().keys().size() == 7
+        && isValidTask(incoming());
+
+      allow update: if isVerified() && isValidId(taskId) && existing().userId == request.auth.uid
+        && incoming().keys().hasAll(['id', 'userId', 'title', 'dueDate', 'dueTime', 'completed', 'createdAt'])
+        && incoming().keys().size() == 7
+        // Require overall schema valid first, preserving userId and id immutability
+        && incoming().id == existing().id && incoming().userId == existing().userId
+        && isValidTask(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'title', 'dueDate', 'dueTime', 'createdAt']);
+
+      allow delete: if isVerified() && isValidId(taskId) && existing().userId == request.auth.uid;
+    }
+  }
+}

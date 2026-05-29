@@ -1,0 +1,6 @@
+{
+  "name": "UniFlow Pro",
+  "description": "大學生全方位效率工具 - 整合課表、待辦清單與打工計薪分析，並支援安全的 Google 帳戶登入雲端同步功能",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

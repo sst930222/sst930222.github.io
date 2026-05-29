@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile settings and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "notificationPreferences": {
+          "type": "object",
+          "properties": {
+            "notifyCourses": { "type": "boolean" },
+            "notifyShifts": { "type": "boolean" },
+            "notifyTasks": { "type": "boolean" }
+          },
+          "required": ["notifyCourses", "notifyShifts", "notifyTasks"]
+        },
+        "readNotificationIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "notificationPreferences", "readNotificationIds", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Student weekly course schedules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "location": { "type": "string" },
+        "day": { "type": "integer" },
+        "period": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "location", "day", "period", "createdAt"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Work hour scheduling and hourly rate configurations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["single", "weekly", "monthly"] },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "remark": { "type": "string" },
+        "hourlyRate": { "type": "integer" },
+        "date": { "type": "string" },
+        "day": { "type": "integer" },
+        "monthDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "type", "start", "end", "remark", "hourlyRate", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Personal actionable system task models",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "dueTime": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "dueDate", "dueTime", "completed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Underlying storage path for student profiles"
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Collection storing student courses"
+    },
+    "/shifts/{shiftId}": {
+      "schema": "Shift",
+      "description": "Collection storing work schedule shifts"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Collection storing user checklist items"
+    }
+  }
+}
