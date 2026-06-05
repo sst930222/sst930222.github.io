@@ -28,6 +28,13 @@ interface ScheduleViewProps {
   onOpenOnboarding?: (step: number) => void;
 }
 
+const getLocalDateString = (d: Date = new Date()) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   profile,
   courses,
@@ -44,10 +51,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onOpenOnboarding
 }) => {
   // Calendar Week navigation states
-  const [viewDate, setViewDate] = useState<Date>(new Date('2026-05-22'));
+  const [viewDate, setViewDate] = useState<Date>(new Date());
 
   // Timetable view structures
-  const [timeSystemMode, setTimeSystemMode] = useState<'period' | '24h'>('period');
+  const [timeSystemMode, setTimeSystemMode] = useState<'period' | '24h'>('24h');
   const [filterCourse, setFilterCourse] = useState(true);
   const [filterPersonalEvent, setFilterPersonalEvent] = useState(true);
   const [filterSingleShift, setFilterSingleShift] = useState(true);
@@ -68,7 +75,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   // Personal Event modal draft structures
   const [newEventTitle, setNewEventTitle] = useState('');
-  const [newEventDate, setNewEventDate] = useState('2026-05-22');
+  const [newEventDate, setNewEventDate] = useState(getLocalDateString());
   const [newEventStart, setNewEventStart] = useState('09:00');
   const [newEventEnd, setNewEventEnd] = useState('11:00');
   const [newEventColor, setNewEventColor] = useState('purple');
@@ -142,7 +149,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   };
 
   const goToToday = () => {
-    setViewDate(new Date('2026-05-22'));
+    setViewDate(new Date());
     showToast("已成功返回今天所在週！", "info");
   };
 
@@ -349,15 +356,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <Plus className="h-3.5 w-3.5" />
             <span>新增單次排程</span>
           </button>
-          {onOpenOnboarding && (
-            <button 
-              onClick={() => onOpenOnboarding(1)}
-              className="flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/45 dark:hover:bg-emerald-900/50 text-emerald-705 text-emerald-700 dark:text-emerald-300 text-xs font-black px-3 py-2 rounded-xl border border-emerald-150/40 dark:border-emerald-900/40 transition-all cursor-pointer shadow-3xs active:scale-95 select-none"
-              title="查看大空表記錄與調度指引"
-            >
-              <span>💡 功能指引</span>
-            </button>
-          )}
           <button 
             onClick={() => switchView('dashboard')}
             className="text-xs font-bold px-3 py-2 select-none text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
@@ -385,22 +383,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </button>
               <button onClick={() => navigateWeek(1)} className="p-1 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs rounded-lg transition-all text-slate-500 cursor-pointer">
                 <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Time View Mode Toggle */}
-            <div className="flex items-center bg-slate-50 dark:bg-slate-800/40 rounded-xl p-1 border border-slate-100 dark:border-slate-850 text-xs text-slate-500">
-              <button 
-                onClick={() => setTimeSystemMode('period')}
-                className={`px-2.5 py-1 rounded-lg transition-all font-bold cursor-pointer text-[10px] ${timeSystemMode === 'period' ? 'bg-white dark:bg-slate-800 text-primary dark:text-primary-light shadow-xs' : 'hover:bg-white/40 dark:hover:bg-slate-800/30'}`}
-              >
-                🏫 課堂節次
-              </button>
-              <button 
-                onClick={() => setTimeSystemMode('24h')}
-                className={`px-2.5 py-1 rounded-lg transition-all font-bold cursor-pointer text-[10px] ${timeSystemMode === '24h' ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-xs' : 'hover:bg-white/40 dark:hover:bg-slate-800/30'}`}
-              >
-                ⏰ 24H 生活表
               </button>
             </div>
           </div>
@@ -448,7 +430,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               <tr className="bg-slate-50/50 dark:bg-slate-950/40 rounded-xl">
                 <th className="py-3 px-2.5 font-bold text-slate-400 text-center w-24">時段 / 節次</th>
                 {weekDates.map((date, idx) => {
-                  const isToday = formatDateStr(date) === '2026-05-22';
+                  const isToday = formatDateStr(date) === getLocalDateString();
                   return (
                     <th key={idx} className="py-2.5 px-2 font-bold text-slate-500 text-center border-l border-slate-50 dark:border-slate-850">
                       <div className="flex flex-col items-center">
@@ -469,27 +451,31 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </tr>
             </thead>
             
-            <tbody className="divide-y divide-slate-150/40 dark:divide-slate-800/40">
+             <tbody className="divide-y divide-slate-150/40 dark:divide-slate-800/40">
               {(() => {
                 const colsCoveredRowsCount = Array(7).fill(0);
                 
                 const periodsList = [
-                  { id: 1, name: '第一節', hours: '08:00 - 08:50', range: [8, 9] },
-                  { id: 2, name: '第二節', hours: '09:00 - 09:50', range: [9, 10] },
-                  { id: 3, name: '第三節', hours: '10:00 - 10:50', range: [10, 11] },
-                  { id: 4, name: '第四節', hours: '11:00 - 11:50', range: [11, 12] },
-                  { id: 5, name: '中午',   hours: '12:00 - 12:50', range: [12, 13] },
-                  { id: 6, name: '第五節', hours: '13:00 - 13:50', range: [13, 14] },
-                  { id: 7, name: '第六節', hours: '14:00 - 14:50', range: [14, 15] },
-                  { id: 8, name: '第七節', hours: '15:00 - 15:50', range: [15, 16] },
-                  { id: 9, name: '第八節', hours: '16:00 - 16:50', range: [16, 17] },
-                  { id: 10, name: '第九節', hours: '17:00 - 17:50', range: [17, 18] },
-                  { id: 11, name: '晚 A',  hours: '18:00 - 18:50', range: [18, 19] },
-                  { id: 12, name: '晚 B',  hours: '19:00 - 19:50', range: [19, 20] },
-                  { id: 13, name: '晚 C',  hours: '20:00 - 20:50', range: [20, 21] }
+                  { id: 1, name: '第一節', hours: '08:00 - 08:50', hourStart: 8 },
+                  { id: 2, name: '第二節', hours: '09:00 - 09:50', hourStart: 9 },
+                  { id: 3, name: '第三節', hours: '10:00 - 10:50', hourStart: 10 },
+                  { id: 4, name: '第四節', hours: '11:00 - 11:50', hourStart: 11 },
+                  { id: 5, name: '中午',   hours: '12:00 - 12:50', hourStart: 12 },
+                  { id: 6, name: '第五節', hours: '13:00 - 13:50', hourStart: 13 },
+                  { id: 7, name: '第六節', hours: '14:00 - 14:50', hourStart: 14 },
+                  { id: 8, name: '第七節', hours: '15:00 - 15:50', hourStart: 15 },
+                  { id: 9, name: '第八節', hours: '16:00 - 16:50', hourStart: 16 },
+                  { id: 10, name: '第九節', hours: '17:00 - 17:50', hourStart: 17 },
+                  { id: 11, name: '晚 A',  hours: '18:00 - 18:50', hourStart: 18 },
+                  { id: 12, name: '晚 B',  hours: '19:00 - 19:50', hourStart: 19 },
+                  { id: 13, name: '晚 C',  hours: '20:00 - 20:50', hourStart: 20 }
                 ];
 
-                const rowsList = timeSystemMode === 'period' ? periodsList : Array.from({ length: 24 }, (_, idx) => {
+                const getMatchingPeriodForHour = (hour: number) => {
+                  return periodsList.find(p => p.hourStart === hour) || null;
+                };
+
+                const rowsList = Array.from({ length: 24 }, (_, idx) => {
                   const hour = (idx + dayStartHour) % 24;
                   const nextHour = (hour + 1) % 24;
                   const startHourStr = String(hour).padStart(2, '0');
@@ -503,10 +489,16 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 });
 
                 return rowsList.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50/20 dark:hover:bg-slate-800/10 transition-all">
+                  <tr key={row.id} className="h-14 hover:bg-slate-50/20 dark:hover:bg-slate-800/10 transition-all">
                     {/* Time Label Row Side Column */}
                     <td className="py-2.5 px-2 text-center border-r border-slate-100 dark:border-slate-800 shrink-0 select-none bg-slate-50/20 dark:bg-slate-900/40">
-                      <p className="font-extrabold text-[10px] text-slate-700 dark:text-slate-300">{row.name}</p>
+                      <p className="font-extrabold text-[10px] text-slate-700 dark:text-slate-300">
+                        {row.name}
+                        {(() => {
+                          const p = getMatchingPeriodForHour(row.id);
+                          return p ? <span className="block text-[8px] text-primary dark:text-primary-light font-bold mt-0.5">({p.name})</span> : null;
+                        })()}
+                      </p>
                       <p className="text-[8px] font-mono text-slate-400 font-medium mt-0.5 whitespace-nowrap">{row.hours}</p>
                     </td>
 
@@ -520,146 +512,92 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       // Retrieve events falling in this row block range
                       const activeEvents = getColEvents(date, colIdx);
 
-                      if (timeSystemMode === 'period') {
-                        // Class period alignment - show courses (課表) and DDL deadlines in this period
-                        const matchEvents = activeEvents.filter(ev => {
-                          if (ev.type === 'course') {
-                            return ev.origRecord.period === row.id;
-                          } else if (ev.type === 'ddl') {
-                            // Find matching course period bracket
-                            const periodStart = row.id + 7; // Approx slot start hour (e.g., Row 1 is 8 AM)
-                            return ev.startHour >= periodStart - 1 && ev.startHour <= periodStart;
-                          }
-                          return false;
-                        });
+                      const exactHourMatch = activeEvents.filter(ev => {
+                        const evStart = ev.startHour;
+                        return evStart >= row.id && evStart < (row.id + 1);
+                      });
 
-                        if (matchEvents.length > 0) {
-                           return (
-                            <td key={colIdx} className="p-1 px-1.5 border-l border-slate-100 dark:border-slate-800 align-top max-w-[120px] w-[13.5%]">
-                              <div className="flex flex-col space-y-1">
-                                {matchEvents.map((ev, evIdx) => (
+                      if (exactHourMatch.length > 0) {
+                        const spanInHours = Math.max(1, Math.round(Math.max(...exactHourMatch.map(ev => ev.endHour - ev.startHour))));
+                        colsCoveredRowsCount[colIdx] = spanInHours - 1;
+
+                        const isReminder = exactHourMatch.some(ev => ev.origRecord?.isReminder);
+                        const isDDL = exactHourMatch.some(ev => ev.type === 'ddl');
+
+                        return (
+                          <td 
+                            key={colIdx} 
+                            rowSpan={spanInHours}
+                            className={`p-1 px-1.5 border-l border-slate-100 dark:border-slate-800 align-top max-w-[120px] w-[13.5%] ${
+                              isReminder ? 'bg-indigo-50/10' : isDDL ? 'bg-rose-50/10' : 'bg-blue-50/5'
+                            } animate-fade-in`}
+                          >
+                            <div className="flex flex-col space-y-1 h-full justify-start" style={{ minHeight: `${spanInHours * 56 - 8}px` }}>
+                              {exactHourMatch.map((ev, evIdx) => {
+                                const isEvReminder = ev.origRecord?.isReminder;
+                                const isEvDDL = ev.type === 'ddl';
+                                return (
                                   <div 
-                                    key={evIdx} 
+                                    key={evIdx}
                                     title={`${ev.title}\n${ev.desc}`}
-                                    className={`rounded-xl border border-dashed select-none relative group transition-all text-left ${
-                                      ev.origRecord?.isReminder 
-                                        ? 'p-0.5 py-1 px-1.5 text-[9px] border-l-4 border-l-indigo-500 border-r-0 border-y-0 text-indigo-700 font-extrabold bg-indigo-50/75 dark:bg-slate-900/60' 
-                                        : ev.type === 'ddl'
-                                          ? 'p-1 py-1 px-1.5 text-[9.5px] border-l-4 border-l-rose-500 border-r-0 border-y-0 text-rose-700 dark:text-rose-400 font-extrabold'
+                                    className={`rounded-xl border select-none flex-1 flex flex-col justify-between group relative transition-all text-left ${
+                                      isEvReminder 
+                                        ? 'p-1.5 border-l-4 border-l-indigo-500 border-r-0 border-y-0 text-indigo-700 bg-indigo-50/75 dark:bg-slate-900/60 leading-tight rounded-md' 
+                                        : isEvDDL
+                                          ? 'p-1.5 border-l-4 border-l-rose-500 border-r-0 border-y-0 text-rose-700 bg-rose-50/75 dark:bg-slate-900/60 leading-tight rounded-md'
                                           : 'p-2'
                                     } ${ev.colorStyles}`}
                                   >
-                                    <div className="flex items-center justify-between gap-1 leading-none select-none">
-                                      <span className="text-[7px] font-black uppercase tracking-wider bg-white/70 px-1 py-0.2 rounded-md">
-                                        {ev.type === 'course' ? '課' : (ev.type === 'ddl' ? '期限' : '提醒')}
-                                      </span>
-                                      <button 
-                                        onClick={async () => {
-                                          if (ev.type === 'course') {
-                                            await deleteCourse(ev.origRecord.id);
-                                            showToast("已成功將課程在課表刪退！", "success");
-                                          } else if (ev.type === 'ddl') {
-                                            await toggleTaskComplete(ev.origRecord.id);
-                                            showToast("已對應切換待辦任務狀態！", "success");
-                                          } else {
-                                            await deleteShift(ev.origRecord.id);
-                                            showToast("已將日程移去！", "success");
-                                          }
-                                        }}
-                                        className="h-3.5 w-3.5 hover:bg-red-50 hover:text-red-500 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0 absolute top-1 right-1 bg-white/95 shadow-3xs z-10"
-                                        title={ev.type === 'ddl' ? '標記狀態完成' : '刪除'}
-                                      >
-                                        <X className="h-2 w-2" />
-                                      </button>
+                                    <div>
+                                      <div className="flex items-center justify-between gap-1 leading-none">
+                                        <span className="text-[7px] font-black uppercase tracking-wider bg-white/75 px-1.5 py-0.2 rounded-md">
+                                          {ev.type === 'course' ? '課堂' : (isEvDDL ? '期限' : isEvReminder ? '提醒' : '班表')}
+                                        </span>
+                                        <span className="text-[7.5px] font-bold opacity-70 font-mono shrink-0">
+                                          {isEvDDL ? ev.origRecord.dueTime : `${ev.origRecord.start} - ${ev.origRecord.end}`}
+                                        </span>
+                                        <button 
+                                          onClick={async (e) => {
+                                            e.stopPropagation();
+                                            if (ev.type === 'course') {
+                                              await deleteCourse(ev.origRecord.id);
+                                              showToast("已成功卸載課程行程！", "success");
+                                            } else if (isEvDDL) {
+                                              await toggleTaskComplete(ev.origRecord.id);
+                                              showToast("已對應切換待辦任務狀態！", "success");
+                                            } else {
+                                              await deleteShift(ev.origRecord.id);
+                                              showToast("已為您剔除此登班或排程！", "success");
+                                            }
+                                          }}
+                                          className="h-3.5 w-3.5 hover:bg-red-50 hover:text-red-500 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0 absolute top-1 right-1 bg-white/95 shadow-3xs z-10"
+                                          title={isEvDDL ? '完成' : '刪除'}
+                                        >
+                                          <X className="h-2 w-2" />
+                                        </button>
+                                      </div>
+                                      <p className={`font-extrabold tracking-tight truncate mt-1 leading-tight ${isEvReminder || isEvDDL ? 'text-[9.5px]' : 'text-[10.5px] mt-1.5'}`}>
+                                        {ev.title}
+                                      </p>
+                                      {!isEvReminder && !isEvDDL && (
+                                        <p className="text-[8px] opacity-75 mt-0.5 leading-normal">{ev.desc}</p>
+                                      )}
                                     </div>
-                                    <p className="font-extrabold text-[9.5px] truncate mt-1 leading-tight">{ev.title}</p>
-                                    <p className="text-[8px] opacity-75 truncate">{ev.type === 'course' ? ev.origRecord.location : ev.origRecord.dueTime || ev.origRecord.start}</p>
+                                    {!isEvReminder && !isEvDDL && (
+                                      <span className="text-[7px] text-right font-semibold mt-2 opacity-70 font-mono block">
+                                        ⏱️ {getDurationTextFromHours(ev.startHour, ev.endHour)}
+                                      </span>
+                                    )}
                                   </div>
-                                ))}
-                              </div>
-                            </td>
-                          );
-                        }
-                      } else {
-                        // 24-Hour living layout (dynamic spanning structure for large tasks or long working shifts)
-                        const exactHourMatch = activeEvents.filter(ev => {
-                          const evStart = ev.startHour;
-                          return evStart >= row.id && evStart < (row.id + 1);
-                        });
-
-                        if (exactHourMatch.length > 0) {
-                          const ev = exactHourMatch[0];
-                          const spanInHours = Math.max(1, Math.round(ev.endHour - ev.startHour));
-                          colsCoveredRowsCount[colIdx] = spanInHours - 1;
-
-                          const isReminder = ev.origRecord?.isReminder;
-                          const isDDL = ev.type === 'ddl';
-
-                          return (
-                            <td 
-                              key={colIdx} 
-                              rowSpan={spanInHours}
-                              className={`p-1 px-1.5 border-l border-slate-100 dark:border-slate-800 align-top max-w-[120px] w-[13.5%] align-middle ${
-                                isReminder ? 'bg-indigo-50/10' : isDDL ? 'bg-rose-50/10' : 'bg-blue-50/5'
-                              } animate-fade-in`}
-                            >
-                              <div 
-                                title={`${ev.title}\n${ev.desc}`}
-                                className={`rounded-xl border select-none h-full flex flex-col justify-between group relative transition-all text-left ${
-                                  isReminder 
-                                    ? 'p-1.5 border-l-4 border-l-indigo-500 border-r-0 border-y-0 text-indigo-700 bg-indigo-50/75 dark:bg-slate-900/60 leading-tight rounded-md' 
-                                    : isDDL
-                                      ? 'p-1.5 border-l-4 border-l-rose-500 border-r-0 border-y-0 text-rose-700 bg-rose-50/75 dark:bg-slate-900/60 leading-tight rounded-md'
-                                      : 'p-2.5'
-                                } ${ev.colorStyles}`}
-                              >
-                                <div>
-                                  <div className="flex items-center justify-between gap-1 leading-none">
-                                    <span className="text-[7px] font-black uppercase tracking-wider bg-white/75 px-1.5 py-0.2 rounded-md">
-                                      {ev.type === 'course' ? '科目' : (isDDL ? '期限' : isReminder ? '提醒' : '班表')}
-                                    </span>
-                                    <span className="text-[7.5px] font-bold opacity-70 font-mono shrink-0">
-                                      {isDDL ? ev.origRecord.dueTime : `${ev.origRecord.start} - ${ev.origRecord.end}`}
-                                    </span>
-                                    <button 
-                                      onClick={async () => {
-                                        if (ev.type === 'course') {
-                                          await deleteCourse(ev.origRecord.id);
-                                          showToast("已成功卸載課程行程！", "success");
-                                        } else if (isDDL) {
-                                          await toggleTaskComplete(ev.origRecord.id);
-                                          showToast("已對應切換待辦任務狀態！", "success");
-                                        } else {
-                                          await deleteShift(ev.origRecord.id);
-                                          showToast("已為您剔除此登班或排程！", "success");
-                                        }
-                                      }}
-                                      className="h-3.5 w-3.5 hover:bg-red-50 hover:text-red-500 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0 absolute top-1 right-1 bg-white/95 shadow-3xs z-10"
-                                      title={isDDL ? '完成' : '刪除'}
-                                    >
-                                      <X className="h-2 w-2" />
-                                    </button>
-                                  </div>
-                                  <p className={`font-extrabold tracking-tight truncate mt-1 leading-tight ${isReminder || isDDL ? 'text-[9.5px]' : 'text-[10.5px] mt-1.5'}`}>
-                                    {ev.title}
-                                  </p>
-                                  {!isReminder && !isDDL && (
-                                    <p className="text-[8px] opacity-75 mt-0.5 leading-normal">{ev.desc}</p>
-                                  )}
-                                </div>
-                                {!isReminder && !isDDL && (
-                                  <span className="text-[7px] text-right font-semibold mt-2 opacity-70 font-mono block">
-                                    ⏱️ {getDurationTextFromHours(ev.startHour, ev.endHour)}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          );
-                        }
+                                );
+                              })}
+                            </div>
+                          </td>
+                        );
                       }
 
                       // Empty Cell Fallback
-                      return <td key={colIdx} className="p-1.5 border-l border-slate-100 dark:border-slate-800 max-w-[120px] w-[13.5%] min-h-[44px]"></td>;
+                      return <td key={colIdx} className="p-1.5 border-l border-slate-100 dark:border-slate-800 max-w-[120px] w-[13.5%] h-14"></td>;
                     })}
                   </tr>
                 ));
@@ -673,11 +611,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           {weekDates.map((date, idx) => {
             const activeEvents = getColEvents(date, idx);
             const dateStr = formatDateStr(date);
-            const isToday = dateStr === '2026-05-22';
+            const isToday = dateStr === getLocalDateString();
             
-            const filteredEventsForMobile = timeSystemMode === 'period' 
-              ? activeEvents.filter(ev => ev.type === 'course') 
-              : activeEvents;
+            const filteredEventsForMobile = activeEvents;
 
             return (
               <div 
@@ -710,7 +646,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
                 {filteredEventsForMobile.length === 0 ? (
                   <p className="text-[10px] text-slate-400 dark:text-slate-500 text-center py-2.5 font-medium italic">
-                    {timeSystemMode === 'period' ? '本日無課堂安排 ✨' : '本日無安排事項 ✨'}
+                    本日無安排事項 ✨
                   </p>
                 ) : (
                   <div className="space-y-2">

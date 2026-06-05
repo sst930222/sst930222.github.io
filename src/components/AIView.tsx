@@ -276,16 +276,6 @@ export const AIView: React.FC<AIViewProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
-          {onOpenOnboarding && (
-            <button 
-              type="button"
-              onClick={() => onOpenOnboarding(4)}
-              className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/45 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-[10px] font-black rounded-xl border border-purple-150/40 dark:border-purple-900/40 transition-all cursor-pointer shadow-3xs active:scale-95 flex items-center gap-1 select-none"
-              title="查看 AI 日程診斷功能指引"
-            >
-              <span>💡 功能指引</span>
-            </button>
-          )}
           <button 
             onClick={clearHistory}
             className="p-2 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-xl transition-all cursor-pointer"

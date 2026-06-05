@@ -41,8 +41,17 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Time formatting matching anchor: 2026-05-22 Friday
-  const dateStr = "今天是 2026 年 5 月 22 日 (五)";
+  // Dynamic local date calculation
+  const getLocalDateText = () => {
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1;
+    const date = today.getDate();
+    const day = weekdays[today.getDay()];
+    return `今天是 ${year} 年 ${month} 月 ${date} 日 (${day})`;
+  };
+  const dateStr = getLocalDateText();
 
   // Generate dynamic notification alerts matching backend preferences
   const generatedNotifications = [] as Array<{
@@ -55,10 +64,16 @@ export const Header: React.FC<HeaderProps> = ({
     isRead: boolean;
   }>;
 
-  const anchorTodayStr = '2026-05-22';
-  const anchorDateObj = new Date(anchorTodayStr);
-  // Get corresponding day of week (Friday -> 5)
-  const anchorDayOfWeekNum = 5;
+  const getLocalDateString = (d: Date = new Date()) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const anchorTodayStr = getLocalDateString();
+  const anchorDateObj = new Date();
+  const anchorDayOfWeekNum = anchorDateObj.getDay() === 0 ? 7 : anchorDateObj.getDay();
 
   const prefs = profile.notificationPreferences || { notifyCourses: true, notifyShifts: true, notifyTasks: true };
 
@@ -90,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
       } else if (s.type === 'weekly' && s.day === anchorDayOfWeekNum) { 
         isMatch = true; 
         label = '每週排班'; 
-      } else if (s.type === 'monthly' && s.monthDay === 22) { 
+      } else if (s.type === 'monthly' && s.monthDay === anchorDateObj.getDate()) { 
         isMatch = true; 
         label = '每月排班'; 
       }
@@ -118,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
   if (prefs.notifyTasks) {
     tasks.forEach(t => {
       if (t.completed) return;
-      const today = new Date('2026-05-22');
+      const today = new Date();
       const taskDate = new Date(t.dueDate);
       const isOverdue = taskDate < today;
       const isToday = t.dueDate === anchorTodayStr;
@@ -237,18 +252,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* LIGHT / DARK MODE DYNAMIC TOGGLE */}
-        <button 
-          onClick={toggleDarkMode}
-          className="hover:bg-slate-50 dark:hover:bg-slate-800 p-2.5 rounded-xl transition-all cursor-pointer text-slate-500 dark:text-slate-400" 
-          title={darkMode ? "切換至淺色模式" : "切換至深色模式"}
-        >
-          {darkMode ? (
-            <Sun className="h-5 w-5 text-amber-500 animate-pulse" />
-          ) : (
-            <Moon className="h-5 w-5 text-primary hover:scale-105 transition-transform" />
-          )}
-        </button>
+
 
         {/* LOGOUT BUTTON */}
         <button

@@ -1,6 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
 
+html {
+  font-size: 112.5%; /* Increase text size by 2 levels */
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --color-primary: var(--primary-color);

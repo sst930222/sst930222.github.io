@@ -38,6 +38,13 @@ interface DashboardViewProps {
   onOpenOnboarding?: (step: number) => void;
 }
 
+const getLocalDateString = (d: Date = new Date()) => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   profile,
   courses,
@@ -57,18 +64,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   generateTodayAIAnalysis,
   onOpenOnboarding
 }) => {
-  // Target date for preview is 2026-05-22
-  const [viewDate, setViewDate] = useState<Date>(new Date('2026-05-22'));
+  const [viewDate, setViewDate] = useState<Date>(new Date());
   const [activeTaskFilter, setActiveTaskFilter] = useState<'all' | 'pending' | 'completed' | 'past'>('all');
   
   // Real-time tracking for the red timeline indicator "now"
-  // Initialize to 2026-05-22 with current custom time or system hour
+  // Initialize to current client timezone system hour
   const [currentTime, setCurrentTime] = useState<Date>(() => {
-    const d = new Date();
-    // Keep it on the simulation date of 2026-05-22 but preserve current HH:MM:SS
-    const simulated = new Date('2026-05-22');
-    simulated.setHours(d.getHours(), d.getMinutes(), d.getSeconds());
-    return simulated;
+    return new Date();
   });
 
   useEffect(() => {
@@ -94,7 +96,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [newCoursePeriod, setNewCoursePeriod] = useState(1);
 
   const [newEventTitle, setNewEventTitle] = useState('');
-  const [newEventDate, setNewEventDate] = useState('2026-05-22');
+  const [newEventDate, setNewEventDate] = useState(getLocalDateString());
   const [newEventStart, setNewEventStart] = useState('14:00');
   const [newEventEnd, setNewEventEnd] = useState('16:00');
   const [newEventColor, setNewEventColor] = useState('purple');
@@ -104,7 +106,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [newEventCategory, setNewEventCategory] = useState<string>('個人行程');
 
   const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskDate, setNewTaskDate] = useState('2026-05-22');
+  const [newTaskDate, setNewTaskDate] = useState(getLocalDateString());
   const [newTaskTime, setNewTaskTime] = useState('23:59');
 
   // Helpers for time string conversions
@@ -133,10 +135,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return { start: 9, end: 10, text: '09:00 - 09:50' };
   };
 
-  // Extract events specifically scheduled for today (Simulation date 2026-05-22, Friday)
+  // Extract events specifically scheduled for today based on view date
   const getTodayTimelineEvents = () => {
-    const todayStr = '2026-05-22';
-    const todayDayOfWeek = 5; // Friday
+    const todayStr = getLocalDateString(viewDate);
+    const todayDayOfWeek = viewDate.getDay() === 0 ? 7 : viewDate.getDay();
 
     const events: Array<{
       time: string;
@@ -196,7 +198,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           textCol = 'text-amber-700 dark:text-amber-400';
           bgCol = 'bg-amber-50/70 dark:bg-amber-950/20';
           borderCol = 'border-amber-500';
-        } else if (s.type === 'monthly' && s.monthDay === 22) { // 22nd day of the month matches today
+        } else if (s.type === 'monthly' && s.monthDay === viewDate.getDate()) { // day of the month matches today
           isTodayMatch = true;
           label = '每月排班';
           textCol = 'text-emerald-700 dark:text-emerald-400';
@@ -265,12 +267,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Tasks statistics or labels helpers
   const isPastAndCompleted = (t: Task): boolean => {
     if (!t.completed) return false;
-    const todayStr = '2026-05-22';
+    const todayStr = getLocalDateString(viewDate);
     return t.dueDate < todayStr;
   };
 
   const getTaskStatusLabel = (t: Task): 'today' | 'overdue' | 'future' => {
-    const todayStr = '2026-05-22';
+    const todayStr = getLocalDateString(viewDate);
     if (t.dueDate === todayStr) return 'today';
     if (t.dueDate < todayStr) return 'overdue';
     return 'future';
@@ -278,10 +280,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Hourly statistics calculations for money widgets
   const getStats = () => {
+    const currentYearMonth = getLocalDateString(viewDate).substring(0, 7); // "YYYY-MM"
     const monthlyTotalShifts = shifts.filter(s => {
       if (s.isPersonalEvent) return false;
-      // Filter for May (05) - simulation target
-      if (s.type === 'single' && s.date.startsWith('2026-05')) return true;
+      if (s.type === 'single' && s.date.startsWith(currentYearMonth)) return true;
       if (s.type === 'weekly') return true;
       if (s.type === 'monthly') return true;
       return false;
@@ -363,58 +365,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </span>
           </h2>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 font-bold">
-            我們在 2026/05/22 今天，為您精心整合了今日智慧行程概評，助您完美掌控生活步調與薪資！
+            我們在今天，為您精心整合了今日智慧行程概評，助您完美掌控生活步調與薪資！
           </p>
-          {onOpenOnboarding && (
-            <div className="flex flex-wrap gap-1.5 mt-3 select-none">
-              <button 
-                onClick={() => onOpenOnboarding(0)}
-                className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-black rounded-lg border border-indigo-100/30 dark:border-indigo-900/30 flex items-center gap-1 cursor-pointer transition-all active:scale-98"
-                title="查看系統完整介紹"
-              >
-                <span>🚀 系統總覽</span>
-              </button>
-              <button 
-                onClick={() => onOpenOnboarding(1)}
-                className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-black rounded-lg border border-emerald-100/30 dark:border-emerald-900/30 flex items-center gap-1 cursor-pointer transition-all active:scale-98"
-                title="大空表功能指引"
-              >
-                <span>🏫 大空表整合指引</span>
-              </button>
-              <button 
-                onClick={() => onOpenOnboarding(2)}
-                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-[10px] font-black rounded-lg border border-amber-100/30 dark:border-amber-900/30 flex items-center gap-1 cursor-pointer transition-all active:scale-98"
-                title="打工與排班計薪指引"
-              >
-                <span>💼 排班與智慧計薪</span>
-              </button>
-              <button 
-                onClick={() => onOpenOnboarding(3)}
-                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-[10px] font-black rounded-lg border border-rose-100/30 dark:border-rose-900/30 flex items-center gap-1 cursor-pointer transition-all active:scale-98"
-                title="課課到期與待辦指引"
-              >
-                <span>🚩 課待辦到期小卡</span>
-              </button>
-              <button 
-                onClick={() => onOpenOnboarding(4)}
-                className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-[10px] font-black rounded-lg border border-purple-100/30 dark:border-purple-900/30 flex items-center gap-1 cursor-pointer transition-all active:scale-98"
-                title="AI 智慧日程診斷指引"
-              >
-                <span>✨ AI 智慧日程診斷</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Dynamic / simulated Live Clock card */}
-        <div className="flex items-center space-x-3.5 bg-white dark:bg-slate-900 px-5 py-3 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-3xs cursor-default">
-          <div className="h-2 w-2 rounded-full bg-red-500 animate-ping"></div>
-          <div>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 font-extrabold uppercase leading-none tracking-wide">目前系統時間 (仿真同步)</p>
-            <p className="text-base font-black text-slate-700 dark:text-slate-200 mt-0.5 font-mono">
-              2026-05-22 {currentTime.toTimeString().split(' ')[0]}
-            </p>
-          </div>
         </div>
       </div>
 
@@ -424,22 +376,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         
         {/* Left Grid Pane: Timetable Area (8/12) */}
         <div className="xl:col-span-8 flex flex-col space-y-6">
-          
-          {/* Calendar Gateway Portal Promotion Simple Jumping Button */}
-          <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 rounded-2xl p-3.5 px-4">
-            <div className="flex items-center space-x-2 min-w-0">
-              <span className="text-xs font-extrabold text-slate-650 dark:text-slate-300 truncate">
-                📅 個人整合行程：您的 7-Day 沉浸式功課表、行事曆、兼職排班與備忘錄已全數統合
-              </span>
-            </div>
-            <button 
-              onClick={() => switchView('schedule')}
-              className="shrink-0 flex items-center gap-1 bg-primary hover:bg-primary-hover text-white text-[11px] font-black px-3.5 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer hover:scale-102 active:scale-98 select-none"
-            >
-              <span>立即開啟</span>
-              <span>&rarr;</span>
-            </button>
-          </div>
 
           {/* TODAY'S SCHEDULE TIMELINE PIPELINE WITH RED NOW MARKER INDICATOR LINE */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col">
@@ -533,10 +469,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
                       {/* Right Side: Duration & Callbacks Gateways */}
                       <div className="flex items-center gap-3 shrink-0 select-none">
-                        <span className="inline-flex items-center px-2.5 py-1.5 rounded-xl text-[10px] font-black bg-white/70 dark:bg-slate-800 text-slate-700 dark:text-slate-350 border border-slate-150 dark:border-slate-700/50 shadow-3xs">
-                          ⏱️ 持續時間: {displayDuration}
-                        </span>
-                        
                         <button 
                           onClick={() => switchView('schedule')}
                           className="p-1 px-3 bg-white hover:bg-slate-50 dark:bg-slate-850 dark:hover:bg-slate-800 rounded-xl hover:text-slate-900 border border-slate-150-50 text-slate-600 dark:text-slate-300 font-bold text-[10.5px] cursor-pointer"

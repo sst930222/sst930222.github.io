@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, 
   User, 
@@ -66,6 +66,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const [userName, setUserName] = useState(profile.name);
   const [userRole, setUserRole] = useState(profile.role);
+
+  // Synchronize inputs with asynchronously loaded profile properties
+  useEffect(() => {
+    setUserName(profile.name);
+  }, [profile.name]);
+
+  useEffect(() => {
+    setUserRole(profile.role);
+  }, [profile.role]);
 
   // Diagnostics and repair states
   const [isDiagnosing, setIsDiagnosing] = useState(false);
@@ -404,39 +413,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </button>
                     );
                   })}
-                </div>
-              </div>
-
-              {/* Core Dark Mode Selector */}
-              <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-950/45 rounded-xl border border-slate-100 dark:border-slate-800">
-                <div className="pr-2 text-xs">
-                  <h5 className="font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 select-none">
-                    {darkMode ? <Moon className="h-3.5 w-3.5 text-primary" /> : <Sun className="h-3.5 w-3.5 text-primary" />}
-                    <span>系統顯示深色外觀設定</span>
-                  </h5>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-relaxed">切換極簡浩瀚灰黑深色模式與標準明亮模式，配合您的閱讀習慣。</p>
-                </div>
-                <div className="flex items-center bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-750 rounded-xl p-1 text-[10px] shrink-0 font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (darkMode) toggleDarkMode();
-                    }}
-                    className={`px-3 py-1.5 rounded-lg transition-all font-bold cursor-pointer flex items-center gap-1 ${!darkMode ? 'bg-primary text-white shadow-xs font-black' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50'}`}
-                  >
-                    <Sun className="h-3 w-3" />
-                    <span>淺色</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!darkMode) toggleDarkMode();
-                    }}
-                    className={`px-3 py-1.5 rounded-lg transition-all font-bold cursor-pointer flex items-center gap-1 ${darkMode ? 'bg-primary text-white shadow-xs font-black' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50'}`}
-                  >
-                    <Moon className="h-3 w-3" />
-                    <span>深色</span>
-                  </button>
                 </div>
               </div>
 

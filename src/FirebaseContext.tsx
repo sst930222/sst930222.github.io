@@ -30,7 +30,7 @@ interface FirebaseContextType {
   updateNotificationPreferences: (prefs: UserProfile['notificationPreferences']) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: (ids: string[]) => Promise<void>;
-  addCourse: (title: string, location: string, day: number, period: number) => Promise<void>;
+  addCourse: (title: string, location: string, teacherOrDay: any, dayOrPeriod?: any, period?: any, color?: any) => Promise<void>;
   deleteCourse: (id: string) => Promise<void>;
   addShift: (shift: Omit<Shift, "userId" | "createdAt">) => Promise<void>;
   deleteShift: (id: string) => Promise<void>;
@@ -255,8 +255,30 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // Course administration helpers
-  const addCourse = async (title: string, location: string, day: number, period: number) => {
+  const addCourse = async (
+    title: string,
+    location: string,
+    teacherOrDay: any,
+    dayOrPeriod?: any,
+    period?: any,
+    color?: any
+  ) => {
     if (!user) return;
+    let finalTeacher = "";
+    let finalColor = "blue";
+    let finalDay: number;
+    let finalPeriod: number;
+
+    if (typeof teacherOrDay === 'number') {
+      finalDay = teacherOrDay;
+      finalPeriod = dayOrPeriod || 1;
+    } else {
+      finalTeacher = teacherOrDay || "";
+      finalDay = dayOrPeriod || 1;
+      finalPeriod = period || 1;
+      finalColor = color || "blue";
+    }
+
     const id = 'course-' + Date.now();
     const path = `courses/${id}`;
     const newCourse: Course = {
@@ -264,8 +286,10 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       userId: user.uid,
       title,
       location: location || '未指定教室',
-      day,
-      period,
+      day: finalDay,
+      period: finalPeriod,
+      teacher: finalTeacher,
+      color: finalColor,
       createdAt: new Date().toISOString()
     };
     try {

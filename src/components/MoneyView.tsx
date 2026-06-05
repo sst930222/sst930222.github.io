@@ -32,11 +32,18 @@ export const MoneyView: React.FC<MoneyViewProps> = ({
   showToast,
   onOpenOnboarding
 }) => {
+  const getLocalDateString = (d: Date = new Date()) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const [shiftType, setShiftType] = useState<'single' | 'weekly' | 'monthly'>('single');
   const [logTab, setLogTab] = useState<'single' | 'weekly' | 'monthly'>('single');
 
   // Add shift state fields
-  const [singleDate, setSingleDate] = useState('2026-05-22');
+  const [singleDate, setSingleDate] = useState(getLocalDateString());
   const [weeklyDay, setWeeklyDay] = useState(5); // Friday
   const [monthlyDay, setMonthlyDay] = useState(22);
 
@@ -161,16 +168,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({
           <p className="text-xs text-slate-400 dark:text-slate-500">自由設定每次排班時薪，多維度預估您的打工收入。</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          {onOpenOnboarding && (
-            <button 
-              type="button"
-              onClick={() => onOpenOnboarding(2)}
-              className="px-3 py-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/45 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-black rounded-xl border border-amber-150/40 dark:border-amber-900/40 transition-all cursor-pointer shadow-3xs active:scale-95 flex items-center gap-1 select-none"
-              title="查看薪資與多軌排班計費指引"
-            >
-              <span>💡 功能指引</span>
-            </button>
-          )}
           <button 
             onClick={() => switchView('dashboard')}
             className="px-4 py-2 bg-white dark:bg-slate-850 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-850 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer shrink-0"
@@ -178,48 +175,6 @@ export const MoneyView: React.FC<MoneyViewProps> = ({
             <ArrowLeft className="h-4 w-4" />
             <span>返回儀表板</span>
           </button>
-        </div>
-      </div>
-
-      {/* CATEGORY FILTER SECTION */}
-      <div className="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 select-none">
-        <div className="text-xs">
-          <p className="font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <Filter className="h-4 w-4 text-primary" />
-            <span>類別統計篩選</span>
-          </p>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">點選特定標籤以切換特定打工（家教、實習、行政）或個人行程，時數分析與紀錄將即時重算。</p>
-        </div>
-        <div className="flex flex-wrap gap-1.5 max-w-full md:max-w-2xl">
-          <button
-            onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-              selectedCategory === 'all'
-                ? 'bg-primary text-white border-primary shadow-xs'
-                : 'bg-white dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            🌟 全部合併分析 ({shifts.length})
-          </button>
-          {allAvailableCategories.map(cat => {
-            const count = shifts.filter(s => {
-              const itemCat = s.category || (s.isPersonalEvent ? '個人行程' : '一般打工');
-              return itemCat === cat;
-            }).length;
-            return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                  selectedCategory === cat
-                    ? 'bg-primary text-white border-primary shadow-xs'
-                    : 'bg-white dark:bg-slate-850 text-slate-650 dark:text-slate-350 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                📁 {cat} ({count})
-              </button>
-            );
-          })}
         </div>
       </div>
 

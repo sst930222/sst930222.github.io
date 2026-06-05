@@ -21,8 +21,15 @@ export const TasksView: React.FC<TasksViewProps> = ({
   showToast,
   onOpenOnboarding
 }) => {
+  const getLocalDateString = (d: Date = new Date()) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const [newTitle, setNewTitle] = useState('');
-  const [newDate, setNewDate] = useState('2026-05-22');
+  const [newDate, setNewDate] = useState(getLocalDateString());
   const [newTime, setNewTime] = useState('23:59');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,16 +57,6 @@ export const TasksView: React.FC<TasksViewProps> = ({
           <p className="text-xs text-slate-400 dark:text-slate-550">在此視窗管理您所有的報告、習題以及活動排程。</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          {onOpenOnboarding && (
-            <button 
-              type="button"
-              onClick={() => onOpenOnboarding(3)}
-              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/45 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-black rounded-xl border border-rose-150/40 dark:border-rose-900/40 transition-all cursor-pointer shadow-3xs active:scale-95 flex items-center gap-1 select-none"
-              title="查看課業與待辦小卡指引"
-            >
-              <span>💡 功能指引</span>
-            </button>
-          )}
           <button 
             type="button"
             onClick={() => switchView('dashboard')}

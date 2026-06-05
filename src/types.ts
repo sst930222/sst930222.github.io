@@ -6,6 +6,8 @@ export interface Course {
   day: number;
   period: number;
   createdAt: string;
+  teacher?: string;
+  color?: string;
 }
 
 export interface Shift {
@@ -23,6 +25,7 @@ export interface Shift {
   isPersonalEvent?: boolean;
   category?: string;
   isReminder?: boolean;
+  color?: string;
 }
 
 export interface Task {

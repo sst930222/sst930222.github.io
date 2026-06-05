@@ -23,7 +23,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'dashboard', label: '儀表板', icon: LayoutDashboard },
     { id: 'schedule', label: '整合行程表', icon: Calendar },
     { id: 'tasks', label: '待辦清單', icon: CheckSquare },
-    { id: 'ai', label: 'AI 智慧助理', icon: Sparkles },
     { id: 'money', label: '薪資與排班', icon: Wallet },
     { id: 'settings', label: '設定', icon: Settings }
   ];

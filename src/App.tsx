@@ -7,7 +7,6 @@ import { DashboardView } from './components/DashboardView';
 import { TasksView } from './components/TasksView';
 import { MoneyView } from './components/MoneyView';
 import { SettingsView } from './components/SettingsView';
-import { AIView } from './components/AIView';
 import { ScheduleView } from './components/ScheduleView';
 import { OnboardingModal } from './components/OnboardingModal';
 import { Course, Shift, Task, UserProfile } from './types';
@@ -47,28 +46,19 @@ function MainAppLayout() {
   // Navigation viewport state
   const [currentView, setCurrentView] = useState('dashboard');
 
-  // Dark mode state and effect hook
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('uniflow_dark_theme') === 'true';
-    }
-    return false;
-  });
+  // Dark mode state and effect hook (Forced always false for Requirement 2)
+  const [darkMode, setDarkMode] = useState(false);
 
   const toggleDarkMode = () => {
-    setDarkMode(prev => !prev);
+    showToast("系統深色模式已停用，改為極簡明亮質感風格", "info");
   };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('uniflow_dark_theme', String(darkMode));
-      if (darkMode) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      localStorage.setItem('uniflow_dark_theme', 'false');
+      document.documentElement.classList.remove('dark');
     }
-  }, [darkMode]);
+  }, []);
 
   // Color palette presets definition
   const themePresets: Record<string, { primary: string; hover: string; light: string; lightDark: string }> = {
@@ -243,8 +233,15 @@ function MainAppLayout() {
   const handleGenerateTodayAIAnalysis = async () => {
     setIsAnalyzingToday(true);
     try {
-      const todayStr = '2026-05-22';
-      const todayDayOfWeek = 5;
+      const now = new Date();
+      const getLocalDateString = (d: Date) => {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const date = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${date}`;
+      };
+      const todayStr = getLocalDateString(now);
+      const todayDayOfWeek = now.getDay() === 0 ? 7 : now.getDay();
 
       const todayCourses = activeCourses.filter(c => c.day === todayDayOfWeek);
       const todayShifts = activeShifts.filter(s => {
@@ -253,7 +250,7 @@ function MainAppLayout() {
         } else {
           if (s.type === 'single' && s.date === todayStr) return true;
           if (s.type === 'weekly' && s.day === todayDayOfWeek) return true;
-          if (s.type === 'monthly' && s.monthDay === 22) return true;
+          if (s.type === 'monthly' && s.monthDay === now.getDate()) return true;
         }
         return false;
       });
@@ -263,7 +260,7 @@ function MainAppLayout() {
       const shiftDetails = todayShifts.map(s => `- ${s.isPersonalEvent ? '📅 個人行程' : '💼 打工排班'}：【${s.remark || '未填寫備註'}】(${s.start} - ${s.end})${s.isPersonalEvent ? '' : ` | 時薪: $${s.hourlyRate || 190}`}`).join('\n');
       const taskDetails = todayTasks.map(t => `- 🚩 待辦項目：【${t.title}】(到期時間：${t.dueTime || '23:59'})[${t.completed ? '已完成' : '未完成！特別注意'}]`).join('\n');
 
-      const promptText = `你現在是 UniFlow AI 智慧秘書，請針對使用者今天 (2026-05-22 週五) 的行程數據進行快速智慧分析。
+      const promptText = `你現在是 UniFlow AI 智慧秘書，請針對使用者今天 (${todayStr}) 的行程數據進行快速智慧分析。
 
 以下是使用者今天的日程安排與待辦任務：
 【今日課程】
@@ -295,7 +292,7 @@ ${taskDetails || '（本日無急迫到期代辦）'}
             todayCourses,
             todayShifts,
             todayTasks,
-            currentTimeStr: '2026-05-22T16:29:44Z'
+            currentTimeStr: new Date().toISOString()
           }
         })
       });
@@ -475,22 +472,46 @@ ${taskDetails || '（本日無急迫到期代辦）'}
     }
   };
 
-  const handleAddCourse = async (title: string, location: string, day: number, period: number) => {
+  const handleAddCourse = async (
+    title: string,
+    location: string,
+    teacherOrDay: any,
+    dayOrPeriod?: any,
+    period?: any,
+    color?: any
+  ) => {
+    let finalTeacher = "";
+    let finalColor = "blue";
+    let finalDay: number;
+    let finalPeriod: number;
+
+    if (typeof teacherOrDay === 'number') {
+      finalDay = teacherOrDay;
+      finalPeriod = dayOrPeriod || 1;
+    } else {
+      finalTeacher = teacherOrDay || "";
+      finalDay = dayOrPeriod || 1;
+      finalPeriod = period || 1;
+      finalColor = color || "blue";
+    }
+
     if (isGuest) {
       const newCourse: Course = {
         id: 'course-' + Date.now(),
         userId: 'guest',
         title,
         location: location || '未指定教室',
-        day,
-        period,
+        day: finalDay,
+        period: finalPeriod,
+        teacher: finalTeacher,
+        color: finalColor,
         createdAt: new Date().toISOString()
       };
       const list = [...guestCourses, newCourse];
       setGuestCourses(list);
       localStorage.setItem('guest_courses', JSON.stringify(list));
     } else {
-      await addCourse(title, location, day, period);
+      await addCourse(title, location, teacherOrDay, dayOrPeriod, period, color);
     }
   };
 
@@ -714,20 +735,7 @@ ${taskDetails || '（本日無急迫到期代辦）'}
             />
           )}
 
-          {currentView === 'ai' && (
-            <AIView
-              profile={activeProfile}
-              courses={activeCourses}
-              shifts={activeShifts}
-              tasks={activeTasks}
-              switchView={setCurrentView}
-              showToast={showToast}
-              todayAIAnalysis={todayAIAnalysis}
-              isAnalyzingToday={isAnalyzingToday}
-              generateTodayAIAnalysis={handleGenerateTodayAIAnalysis}
-              onOpenOnboarding={handleOpenOnboarding}
-            />
-          )}
+
         </div>
 
         {/* FLOATING IN-APP CUSTOM TOAST FEEDBACK notifications */}
@@ -761,7 +769,6 @@ ${taskDetails || '（本日無急迫到期代辦）'}
             { id: 'dashboard', label: '儀表板', icon: LayoutDashboard },
             { id: 'schedule', label: '行程表', icon: Calendar },
             { id: 'tasks', label: '待辦', icon: CheckSquare },
-            { id: 'ai', label: 'AI助理', icon: Sparkles },
             { id: 'money', label: '排班計薪', icon: Wallet },
             { id: 'settings', label: '設定', icon: Settings }
           ].map((item) => {
