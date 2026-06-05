@@ -1,10 +1,10 @@
 {
   "projectId": "yttriferous-bedrock-hk9gj",
-  apiKey: "AIzaSyC7X8jpcul3KVjMb4trwFib3KJDDnxbJkk",
-  authDomain: "yttriferous-bedrock-hk9gj.firebaseapp.com",
-  projectId: "yttriferous-bedrock-hk9gj",
-  storageBucket: "yttriferous-bedrock-hk9gj.firebasestorage.app",
-  messagingSenderId: "322049767120",
-  appId: "1:322049767120:web:3625aa89f20feb944490d5"
+  "apiKey": "AIzaSyC7X8jpcul3KVjMb4trwFib3KJDDnxbJkk",
+  "authDomain": "yttriferous-bedrock-hk9gj.firebaseapp.com",
+  "projectId": "yttriferous-bedrock-hk9gj",
+  "storageBucket": "yttriferous-bedrock-hk9gj.firebasestorage.app",
+  "messagingSenderId": "322049767120",
+  "appId": "1:322049767120:web:3625aa89f20feb944490d5"
   "measurementId": ""
 }
