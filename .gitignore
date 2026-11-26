@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# 私人小說檔案：永遠不要提交到公開 repo
+private-library/
+*.txt
+*.epub
+*.pdf
